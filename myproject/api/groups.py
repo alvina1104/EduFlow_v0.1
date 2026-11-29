@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 from myproject.database.db import get_db
 from myproject.database.models import Group, User, Student, Schedule, StudentGroupHistory
-from myproject.database.schemas import GroupCreateSchema, GroupResponseSchema
+from myproject.database.schemas import GroupCreateSchema, GroupResponseSchema, StudentResponseSchema
 from myproject.core.dependencies import get_current_admin, get_current_student
 
 groups_router = APIRouter(prefix="/groups", tags=["Groups"])
@@ -41,6 +41,14 @@ def get_group(group_id: int, db: Session = Depends(get_db), admin: User = Depend
     if not group:
         raise HTTPException(404, "Группа не найдена")
     return group
+
+
+@groups_router.get("/{group_id}/students", response_model=list[StudentResponseSchema])
+def get_group_students(group_id: int, db: Session = Depends(get_db), admin: User = Depends(get_current_admin)):
+    group = db.query(Group).filter(Group.id == group_id).first()
+    if not group:
+        raise HTTPException(404, "Группа не найдена")
+    return db.query(Student).filter(Student.group_id == group_id).all()
 
 
 @groups_router.put("/{group_id}", response_model=GroupResponseSchema)
