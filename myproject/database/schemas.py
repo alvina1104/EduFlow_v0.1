@@ -249,6 +249,15 @@ class PaymentResponseSchema(BaseSchema):
     allocations: list[PaymentAllocationResponseSchema] = Field(default_factory=list)
 
 
+class StudentContractDetailResponseSchema(ContractResponseSchema):
+    payments: list[PaymentResponseSchema] = Field(default_factory=list)
+
+
+class StudentDetailResponseSchema(StudentResponseSchema):
+    group: GroupResponseSchema | None = None
+    contracts: list[StudentContractDetailResponseSchema] = Field(default_factory=list)
+
+
 class ScheduleCreateSchema(BaseModel):
     group_id: int = Field(gt=0)
     title: str = Field(min_length=1, max_length=150)
