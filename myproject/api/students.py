@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from myproject.database.db import get_db
 from myproject.database.models import (User, Student, PersonalInfo, Group, Contract,
                                        StudentGroupHistoryKind, StudentGroupHistory, UserRole)
-from myproject.database.schemas import StudentCreateSchema, StudentResponseSchema, StudentUpdateSchema
+from myproject.database.schemas import (StudentCreateSchema, StudentResponseSchema,
+                                        StudentUpdateSchema, StudentDetailResponseSchema)
 from myproject.core.dependencies import get_current_admin, get_current_student, get_current_user
 from myproject.core.security import hash_password
 from datetime import date
@@ -62,7 +63,7 @@ def get_my_student(student: Student = Depends(get_current_student)):
     return student
 
 
-@students_router.get("/{student_id}", response_model=StudentResponseSchema)
+@students_router.get("/{student_id}", response_model=StudentDetailResponseSchema)
 def get_student(student_id: int, db: Session = Depends(get_db), admin: User = Depends(get_current_admin)):
     student = db.query(Student).filter(Student.id == student_id).first()
     if not student:

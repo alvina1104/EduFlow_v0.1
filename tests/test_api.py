@@ -74,6 +74,58 @@ def test_student_create_read_update_and_group_history(client, actors, auth_heade
     assert len(history) == 2
 
 
+def test_group_students_route_permissions_empty_and_missing(client, actors, auth_headers):
+    group_a = actors["group_a"]
+    group_b = actors["group_b"]
+    assert client.get(f"/groups/{group_a.id}/students").status_code == 401
+    assert client.get(f"/groups/{group_a.id}/students",
+                      headers=auth_headers(actors["student_user"])).status_code == 403
+    response = client.get(f"/groups/{group_a.id}/students",
+                          headers=auth_headers(actors["admin"]))
+    assert response.status_code == 200
+    assert [item["id"] for item in response.json()] == [actors["student"].id]
+    empty = client.get(f"/groups/{group_b.id}/students",
+                       headers=auth_headers(actors["admin"]))
+    assert empty.status_code == 200 and empty.json() == []
+    missing = client.get("/groups/999999/students",
+                         headers=auth_headers(actors["admin"]))
+    assert missing.status_code == 404
+
+
+def test_student_detail_includes_group_schedule_contracts_and_payments(
+    client, actors, auth_headers, db_session
+):
+    from datetime import date, time
+    from decimal import Decimal
+    from myproject.database.models import Contract, Payment, Schedule, PaymentStatus
+
+    group = actors["group_a"]
+    db_session.add(Schedule(group_id=group.id, title="Алгебра", weekday="Monday",
+                            start_time=time(9), end_time=time(10)))
+    contract = Contract(student_id=actors["student"].id,
+                        total_amount=Decimal("1000.00"),
+                        monthly_payment=Decimal("100.00"), duration_months=10,
+                        start_date=date(2026, 1, 1))
+    db_session.add(contract)
+    db_session.flush()
+    db_session.add(Payment(contract_id=contract.id, amount=Decimal("100.00"),
+                           status=PaymentStatus.CONFIRMED, payment_month="2026-01"))
+    db_session.flush()
+
+    response = client.get(f"/students/{actors['student'].id}",
+                          headers=auth_headers(actors["admin"]))
+    assert response.status_code == 200
+    data = response.json()
+    assert data["student_number"] == actors["student"].student_number
+    assert data["group"]["id"] == group.id
+    assert data["group"]["schedules"][0]["title"] == "Алгебра"
+    assert data["contracts"][0]["id"] == contract.id
+    assert data["contracts"][0]["payments"][0]["payment_month"] == "2026-01"
+    assert client.get(f"/students/{actors['student'].id}").status_code == 401
+    assert client.get(f"/students/{actors['student'].id}",
+                      headers=auth_headers(actors["student_user"])).status_code == 403
+
+
 def test_student_photo_upload(client, actors, auth_headers):
     from io import BytesIO
     from PIL import Image

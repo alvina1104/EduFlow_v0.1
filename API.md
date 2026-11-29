@@ -327,7 +327,7 @@ Response 200:
 Ошибки: **401**, **403** `Профиль студента не найден`.
 
 #### GET /students/{student_id} (Admin)
-URL: `http://127.0.0.1:8000/students/1` — Response 200: как `GET /students/me`. Ошибки: **401**, **403**, **404** `Студент не найден`.
+URL: `http://127.0.0.1:8000/students/1` — Response 200: все поля `GET /students/me` плюс `group` (объект группы с расписанием или `null`) и `contracts` (контракты студента, каждый с массивом `payments`; платежи включают allocations). Ошибки: **401**, **403**, **404** `Студент не найден`.
 
 #### DELETE /students/{student_id} (Admin)
 URL: `http://127.0.0.1:8000/students/4` — Response **204** (пустое тело).
@@ -407,6 +407,9 @@ Response 200:
 
 #### GET /groups/{group_id} (Admin)
 URL: `http://127.0.0.1:8000/groups/1` — Response 200. Ошибки: **401**, **403**, **404** `Группа не найдена`.
+
+#### GET /groups/{group_id}/students (Admin)
+Возвращает массив студентов текущей группы в формате `GET /students/`. Для существующей пустой группы возвращает `[]`. Ошибки: **401**, **403**, **404** `Группа не найдена`.
 
 #### PUT /groups/{group_id} (Admin)
 Request Body: как у `POST /groups/` (полная замена). Response 200 — обновлённая группа.
